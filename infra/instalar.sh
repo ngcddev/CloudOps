@@ -128,6 +128,21 @@ gitops() {
   bash gitops/sincronizar-hub-gitops.sh --limpiar
 }
 
+# Los volúmenes de respaldo (local-path) no se crean hasta que un Pod los usa, y solo los usa su CronJob: sin una primera
+# corrida quedan en Pending y las aplicaciones en Progressing hasta la hora programada. Se lanza cada respaldo una vez.
+respaldos_iniciales() {
+  local r ns cj pvc
+  for r in argocd:argocd-respaldo:argocd-respaldos gitea:gitea-respaldo:gitea-respaldos hub:hub-db-backup:hub-respaldos; do
+    IFS=: read -r ns cj pvc <<< "$r"
+    [ "$(kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.status.phase}' 2>/dev/null)" = Pending ] || continue
+    kubectl -n "$ns" get cronjob "$cj" >/dev/null 2>&1 || continue
+    kubectl -n "$ns" get job "$cj-inicial" >/dev/null 2>&1 && continue
+    # El respaldo de la base necesita que PostgreSQL ya esté listo
+    if [ "$ns" = hub ] && [ "$(kubectl -n hub get statefulset postgres -o jsonpath='{.status.readyReplicas}' 2>/dev/null)" != 1 ]; then continue; fi
+    kubectl -n "$ns" create job --from="cronjob/$cj" "$cj-inicial" || echo "AVISO: no se pudo lanzar el primer respaldo $cj; se reintenta"
+  done
+}
+
 desplegar() {
   local a=gitops/platform/argocd/applications f
   kubectl apply -k "$a"
@@ -135,6 +150,7 @@ desplegar() {
   kubectl apply -f gitops/platform/politicas/
   echo "Esperando a que todo quede Synced y Healthy (hasta 20 min)..."
   for _ in $(seq 1 120); do
+    respaldos_iniciales
     local estado; estado="$(kubectl get applications -n argocd --no-headers 2>/dev/null || true)"
     if [ -n "$estado" ] && ! echo "$estado" | awk '$2!="Synced" || $3!="Healthy"' | grep -q .; then return 0; fi
     sleep 10
