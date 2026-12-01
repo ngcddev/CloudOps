@@ -146,6 +146,17 @@ kubectl apply -f gitops/platform/politicas/
 kubectl get applications -n argocd -w
 ```
 
+`hub` y `plataforma-respaldo` se quedan en `Progressing` hasta que corre cada respaldo: sus volúmenes siguen en `Pending` mientras ningún Pod los use. Sal con `Ctrl+C` y, cuando `postgres-0` esté listo (`kubectl -n hub get pods`), lanza cada respaldo una vez:
+
+```bash
+kubectl -n argocd create job --from=cronjob/argocd-respaldo argocd-respaldo-inicial
+kubectl -n gitea create job --from=cronjob/gitea-respaldo gitea-respaldo-inicial
+kubectl -n hub create job --from=cronjob/hub-db-backup hub-db-backup-inicial
+kubectl get applications -n argocd -w
+```
+
+Si un comando dice que el CronJob no existe, Argo CD todavía no lo ha creado: espera un momento y repítelo. El instalador hace este paso solo.
+
 Espera a que todas estén `Synced` y `Healthy` y sal con `Ctrl+C`.
 
 **Primer hito:** `http://hub.local` abre la pantalla de ingreso.
