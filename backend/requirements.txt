@@ -1,16 +1,16 @@
 # Dependencias de la API del Hub (se agregan por tarea, con versión fija).
-fastapi==0.142.2
-uvicorn[standard]==0.54.0
-sqlalchemy==2.1.1
-psycopg[binary]==3.3.6
-pydantic-settings==2.15.0
-alembic==1.20.0
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.9
+psycopg[binary]==3.3.9
+pydantic-settings==2.16.3
+alembic==1.20.1
 bcrypt==5.0.0
 PyJWT==2.15.1
 # Trazas (spec 008/012): la instrumentación de FastAPI y el exportador OTLP/HTTP hacia Tempo. Solo se activan con
 # OTEL_EXPORTER_OTLP_ENDPOINT; las versiones coinciden con las de la API del consultorio (apps/consultorio/backend/requirements.txt).
 # PDF de los reportes (spec 013): Python puro, sin librerías del sistema
-reportlab==5.1.0
+reportlab==5.1.2
 opentelemetry-sdk==1.45.2
 opentelemetry-exporter-otlp-proto-http==1.45.2
 opentelemetry-instrumentation-fastapi==0.66b2
